@@ -15,8 +15,8 @@ RUN export DEBIAN_FRONTEND=noninteractive   \
     && apt-get update                       \
     && apt-get install -yq                  \
         apt-transport-https                 \
-        clang-format-18                     \
-        clangd-18                           \
+        clang-format-21                     \
+        clangd-21                           \
         curl                                \
         direnv                              \
         gdb                                 \
@@ -24,6 +24,7 @@ RUN export DEBIAN_FRONTEND=noninteractive   \
         iproute2                            \
         jq                                  \
         libnss3                             \
+        ninja-build                         \
         softhsm2                            \
         unzip                               \
         xz-utils                            \
@@ -45,6 +46,8 @@ RUN export DEBIAN_FRONTEND=noninteractive                                       
     && apt-get install -yq gh                                                   \
     && apt-get clean -yq                                                        \
     && rm -rf /var/lib/apt/lists/*
+
+ENV CMAKE_GENERATOR=Ninja
 
 # Use bash shell
 ENV SHELL=/bin/bash
