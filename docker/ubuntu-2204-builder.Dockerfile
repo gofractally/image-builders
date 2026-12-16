@@ -23,15 +23,19 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     wget                    \
     zlib1g-dev              \
     zstd                    \
-    #   Clang / LLVM
+    #   Clang / LLVM, with libstdc++ 13 for C++23 <format>
     && wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc \
     && add-apt-repository "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-21 main" \
+    && add-apt-repository -y ppa:ubuntu-toolchain-r/test \
     && apt-get update           \
     && apt-get install -yq      \
+    g++-13                  \
     clang-21                \
     libclang-21-dev         \
     lld-21                  \
     llvm-21                 \
+    && update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-13 130 \
+        --slave /usr/bin/g++ g++ /usr/bin/g++-13 \
     && apt-get clean -yq        \
     && rm -rf /var/lib/apt/lists/*
 
@@ -129,7 +133,7 @@ ENV CARGO_HOME=/opt/cargo
 RUN cd /root \
     && curl --proto '=https' --tlsv1.2 -sSf -o rustup.sh https://sh.rustup.rs \
     && chmod 700 rustup.sh \
-    && ./rustup.sh -y --no-modify-path --default-toolchain 1.98.0 \
+    && ./rustup.sh -y --no-modify-path --default-toolchain 1.100.0 \
     # Compile targets
     && /opt/cargo/bin/rustup target add \
     wasm32-unknown-unknown  \
