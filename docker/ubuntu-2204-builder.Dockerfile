@@ -8,7 +8,6 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     && apt-get update \
     && apt-get install -yq      \
     autoconf                \
-    binaryen                \
     build-essential         \
     ccache                  \
     cmake                   \
@@ -24,15 +23,19 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     wget                    \
     zlib1g-dev              \
     zstd                    \
-    #   Clang / LLVM
+    #   Clang / LLVM, with libstdc++ 13 for C++23 <format>
     && wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc \
-    && add-apt-repository "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-18 main" \
+    && add-apt-repository "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-21 main" \
+    && add-apt-repository -y ppa:ubuntu-toolchain-r/test \
     && apt-get update           \
     && apt-get install -yq      \
-    clang-18                \
-    libclang-18-dev         \
-    lld-18                  \
-    llvm-18                 \
+    g++-13                  \
+    clang-21                \
+    libclang-21-dev         \
+    lld-21                  \
+    llvm-21                 \
+    && update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-13 130 \
+        --slave /usr/bin/g++ g++ /usr/bin/g++-13 \
     && apt-get clean -yq        \
     && rm -rf /var/lib/apt/lists/*
 
@@ -46,20 +49,35 @@ RUN cd /root \
     && cd /root \
     && rm -rf boost*
 
-# https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-24
-ENV WASI_SDK_PREFIX=/usr/lib/llvm-18
+# https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-29
+ENV WASI_SDK_PREFIX=/usr/lib/llvm-21
 ENV PATH=${WASI_SDK_PREFIX}/bin:$PATH
-RUN cd ${WASI_SDK_PREFIX}/lib/clang/18/                         \
-    && curl -LO https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-24/libclang_rt.builtins-wasm32-wasi-24.0.tar.gz \
-    && mkdir -p lib/wasi lib/wasip1 lib/wasip2                  \
-    && tar xf libclang_rt.builtins-wasm32-wasi-24.0.tar.gz -C lib/wasi --strip-components=1 \
-    && rm libclang_rt.builtins-wasm32-wasi-24.0.tar.gz          \
-    && ln lib/wasi/libclang_rt.builtins-wasm32.a lib/wasip1     \
-    && ln lib/wasi/libclang_rt.builtins-wasm32.a lib/wasip2     \
+RUN mkdir -p ${WASI_SDK_PREFIX}/lib/clang/21/lib                \
+    && cd ${WASI_SDK_PREFIX}/lib/clang/21/lib                   \
+    && curl -LO https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-29/libclang_rt-29.0.tar.gz \
+    && tar xf libclang_rt-29.0.tar.gz --strip-components=1      \
+    && rm libclang_rt-29.0.tar.gz                               \
     && cd ${WASI_SDK_PREFIX}/share                              \
-    && curl -LO https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-24/wasi-sysroot-24.0.tar.gz \
-    && tar xf wasi-sysroot-24.0.tar.gz --transform 's/^[^\/]*/wasi-sysroot/' \
-    && rm wasi-sysroot-24.0.tar.gz
+    && curl -LO https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-29/wasi-sysroot-29.0.tar.gz \
+    && tar xf wasi-sysroot-29.0.tar.gz --transform 's/^[^\/]*/wasi-sysroot/' \
+    && rm wasi-sysroot-29.0.tar.gz
+
+# https://github.com/WebAssembly/binaryen/releases/tag/version_133
+RUN <<EOT bash
+    set -eux
+    if [ "amd64" = "$TARGETARCH" ]; then
+        export BINARYEN_ARCH=x86_64
+    elif [ "arm64" = "$TARGETARCH" ]; then
+        export BINARYEN_ARCH=aarch64
+    fi
+
+    cd /opt
+    curl -LO https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-\$BINARYEN_ARCH-linux.tar.gz
+    tar xf binaryen-version_133-\$BINARYEN_ARCH-linux.tar.gz
+    rm binaryen-version_133-\$BINARYEN_ARCH-linux.tar.gz
+    mv binaryen-version_133 binaryen
+EOT
+ENV PATH=/opt/binaryen/bin:$PATH
 
 RUN <<EOT bash
     set -eux
@@ -115,7 +133,7 @@ ENV CARGO_HOME=/opt/cargo
 RUN cd /root \
     && curl --proto '=https' --tlsv1.2 -sSf -o rustup.sh https://sh.rustup.rs \
     && chmod 700 rustup.sh \
-    && ./rustup.sh -y --no-modify-path --default-toolchain 1.98.0 \
+    && ./rustup.sh -y --no-modify-path --default-toolchain 1.100.0 \
     # Compile targets
     && /opt/cargo/bin/rustup target add \
     wasm32-unknown-unknown  \

@@ -33,7 +33,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     services:
       registry:
-        image: registry:2
+        image: mirror.gcr.io/library/registry:2
         ports:
           - 5000:5000
     steps:
