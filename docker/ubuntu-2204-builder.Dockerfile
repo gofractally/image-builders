@@ -23,19 +23,19 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     wget                    \
     zlib1g-dev              \
     zstd                    \
-    #   Clang / LLVM, with libstdc++ 13 for C++23 <format>
+    #   Clang / LLVM, with libstdc++ 15 for C++23 <format>
     && wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc \
     && add-apt-repository "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-21 main" \
     && add-apt-repository -y ppa:ubuntu-toolchain-r/test \
     && apt-get update           \
     && apt-get install -yq      \
-    g++-13                  \
+    g++-15                  \
     clang-21                \
     libclang-21-dev         \
     lld-21                  \
     llvm-21                 \
-    && update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-13 130 \
-        --slave /usr/bin/g++ g++ /usr/bin/g++-13 \
+    && update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-15 150 \
+        --slave /usr/bin/g++ g++ /usr/bin/g++-15 \
     && apt-get clean -yq        \
     && rm -rf /var/lib/apt/lists/*
 
