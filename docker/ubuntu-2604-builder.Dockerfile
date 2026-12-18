@@ -23,6 +23,7 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     wget                    \
     zlib1g-dev              \
     zstd                    \
+    g++-15                  \
     clang-21                \
     libclang-21-dev         \
     lld-21                  \
