@@ -130,6 +130,7 @@ RUN cd /root \
     # Cargo tools
     && /opt/cargo/bin/cargo install \
     cargo-component@0.15.0 --locked  \
+    cargo-hakari@0.9.39     \
     mdbook@0.4.52           \
     mdbook-linkcheck@0.7.7  \
     mdbook-mermaid@0.16.2   \
