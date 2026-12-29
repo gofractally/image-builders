@@ -15,6 +15,7 @@ RUN export DEBIAN_FRONTEND=noninteractive   \
     && apt-get update                       \
     && apt-get install -yq                  \
         apt-transport-https                 \
+        brotli                              \
         clang-format-21                     \
         clangd-21                           \
         curl                                \
@@ -24,7 +25,9 @@ RUN export DEBIAN_FRONTEND=noninteractive   \
         iproute2                            \
         jq                                  \
         libnss3                             \
+        lsof                                \
         ninja-build                         \
+        rsync                               \
         softhsm2                            \
         unzip                               \
         xz-utils                            \
@@ -58,12 +61,8 @@ SHELL ["/bin/bash", "-c"]
 # Configure SoftHSM with default pins
 RUN softhsm2-util --init-token --slot 0 --label "psibase SoftHSM" --pin ${SOFTHSM_PIN} --so-pin ${SOFTHSM_PIN}
 
-# Install psibase
-ENV PSINODE_PATH=/root/psibase
-RUN mkdir -p ${PSINODE_PATH}    \
-    && cd ${PSINODE_PATH}       \
-    && git clone https://github.com/gofractally/psibase.git . \
-    && git submodule update --init --recursive
+# Source repos are bind-mounted from the host, so they may not be owned by root
+RUN git config --system --add safe.directory '*'
 
 # Copy in tool config
 COPY --from=toolconfig / /
@@ -104,12 +103,12 @@ export HOST_IP=${MAC_GW_IP:-$(ip route | awk "/default/ { print \$3 }")}\n\
 eval "$(direnv hook bash)"\n\
 ' >> /root/.bashrc
 
-# Caches
-ENV CCACHE_DIR=${PSINODE_PATH}/.caches/ccache
-ENV SCCACHE_DIR=${PSINODE_PATH}/.caches/sccache
-ENV CCACHE_CONFIGPATH=${PSINODE_PATH}/ccache.conf
-ENV CARGO_COMPONENT_CACHE_DIR=${PSINODE_PATH}/.caches/cargo-component
-ENV WASM_PACK_CACHE=${PSINODE_PATH}/.caches/wasm-pack
+# Caches (mount a volume at /caches to persist them)
+RUN mkdir -p /caches
+ENV CCACHE_DIR=/caches/ccache
+ENV SCCACHE_DIR=/caches/sccache
+ENV CARGO_COMPONENT_CACHE_DIR=/caches/cargo-component
+ENV WASM_PACK_CACHE=/caches/wasm-pack
 
 LABEL org.opencontainers.image.title="psibase-contributor"
 LABEL org.opencontainers.image.description="Psibase development environment"
