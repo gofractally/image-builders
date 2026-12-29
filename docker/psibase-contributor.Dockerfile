@@ -50,6 +50,21 @@ RUN export DEBIAN_FRONTEND=noninteractive                                       
     && apt-get clean -yq                                                        \
     && rm -rf /var/lib/apt/lists/*
 
+# Install Chrome, for browser tests. Ubuntu's chromium package only installs a snap, which doesn't work in containers.
+RUN export DEBIAN_FRONTEND=noninteractive                                       \
+    && wget -nv -O /tmp/chrome.deb                                              \
+        "https://dl.google.com/linux/direct/google-chrome-stable_current_$(dpkg --print-architecture).deb" \
+    && apt-get update                                                           \
+    && apt-get install -yq /tmp/chrome.deb                                      \
+    && rm /tmp/chrome.deb                                                       \
+    && apt-get clean -yq                                                        \
+    && rm -rf /var/lib/apt/lists/*
+
+# Chrome refuses to start as root without --no-sandbox, and psidk doesn't pass it
+RUN printf '#!/bin/sh\nexec /usr/bin/google-chrome-stable --no-sandbox "$@"\n' > /usr/local/bin/chrome-no-sandbox \
+    && chmod +x /usr/local/bin/chrome-no-sandbox
+ENV CHROME=/usr/local/bin/chrome-no-sandbox
+
 ENV CMAKE_GENERATOR=Ninja
 
 # Use bash shell
