@@ -27,7 +27,7 @@ jobs:
           - runner: ubuntu-latest
             platform: "linux/amd64"
             platform_short: "amd64"
-          - runner: arm-runner-2
+          - runner: ubuntu-24.04-arm
             platform: "linux/arm64"
             platform_short: "arm64"
     runs-on: ${{ matrix.runner }}
