@@ -18,12 +18,12 @@ jobs:
     name: psibase-builder-ubuntu-${{ inputs.ubuntu_version }}
     strategy:
       matrix:
-        runner: [ubuntu-latest, arm-runner-2]
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
         include:
           - runner: ubuntu-latest
             platform: "linux/amd64"
             platform_short: "amd64"
-          - runner: arm-runner-2
+          - runner: ubuntu-24.04-arm
             platform: "linux/arm64"
             platform_short: "arm64"
     runs-on: ${{ matrix.runner }}
